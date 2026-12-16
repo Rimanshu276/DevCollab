@@ -61,4 +61,48 @@ const getProjectById = async (req, res) => {
   }
 };
 
-module.exports = { createProject, getMyProjects, getProjectById };
+const updateProject = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid project ID" });
+    }
+
+    const project = await Project.findById(req.params.id);
+
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    if (!project.owner.equals(req.user._id)) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    const { name, description } = req.body;
+
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim()) {
+        return res
+          .status(400)
+          .json({ message: "Project name cannot be empty" });
+      }
+      project.name = name;
+    }
+
+    if (description !== undefined) {
+      project.description = description;
+    }
+
+    const updatedProject = await project.save();
+
+    res.status(200).json(updatedProject);
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+module.exports = { 
+   createProject, 
+   getMyProjects, 
+   getProjectById, 
+   updateProject,
+};
