@@ -13,4 +13,8 @@ function getUserRole(project, userId) {
   return member ? member.role : null;
 }
 
-module.exports = { ROLES, getUserRole };
+function canManageMembers(role) {
+  return role === ROLES.OWNER || role === ROLES.ADMIN;
+}
+
+module.exports = { ROLES, getUserRole, canManageMembers };
