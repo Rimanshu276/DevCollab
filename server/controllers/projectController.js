@@ -1,3 +1,4 @@
+const { getUserRole } = require("../utils/roles");
 const mongoose = require("mongoose");
 const Project = require("../models/Project");
 
@@ -21,10 +22,11 @@ const createProject = async (req, res) => {
   }
 };
 
-// GET /api/projects  (all projects owned by the logged-in user)
 const getMyProjects = async (req, res) => {
   try {
-    const projects = await Project.find({ owner: req.user._id })
+    const projects = await Project.find({
+      $or: [{ owner: req.user._id }, { "members.user": req.user._id }],
+    })
       .populate("owner", "username email")
       .sort({ createdAt: -1 });
 
@@ -34,10 +36,8 @@ const getMyProjects = async (req, res) => {
   }
 };
 
-// GET /api/projects/:id  (one project, only if you own it)
 const getProjectById = async (req, res) => {
   try {
-    // Guard clause: reject badly formatted IDs before touching the database
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ message: "Invalid project ID" });
     }
@@ -51,7 +51,7 @@ const getProjectById = async (req, res) => {
       return res.status(404).json({ message: "Project not found" });
     }
 
-    if (!project.owner._id.equals(req.user._id)) {
+    if (!getUserRole(project, req.user._id)) {
       return res.status(403).json({ message: "Access denied" });
     }
 

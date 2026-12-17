@@ -53,4 +53,29 @@ const addMember = async (req, res) => {
   }
 };
 
-module.exports = { addMember };
+// GET /api/projects/:id/members
+const getMembers = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: "Invalid project ID" });
+    }
+
+    const project = await Project.findById(req.params.id)
+      .populate("owner", "name username email")
+      .populate("members.user", "name username email");
+
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    if (!getUserRole(project, req.user._id)) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    res.status(200).json({ owner: project.owner, members: project.members });
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+module.exports = { addMember, getMembers };
