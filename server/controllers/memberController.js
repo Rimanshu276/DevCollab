@@ -5,14 +5,17 @@ const { ROLES, getUserRole, canManageMembers } = require("../utils/roles");
 
 const addMember = async (req, res) => {
   try {
-    const { email, role = ROLES.MEMBER } = req.body || {};
+    const { email, userId, role = ROLES.MEMBER } = req.body || {};
 
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ message: "Invalid project ID" });
     }
 
-    if (typeof email !== "string" || !email.trim()) {
-      return res.status(400).json({ message: "Email is required" });
+    const hasEmail = typeof email === "string" && email.trim() !== "";
+    const hasUserId = typeof userId === "string" && mongoose.Types. ObjectId.isValid(userId);
+
+    if (!hasEmail && !hasUserId) {
+      return res.status(400).json({ message: "A valid email or userId is required" });
     }
 
     if (role !== ROLES.ADMIN && role !== ROLES.MEMBER) {
@@ -33,9 +36,12 @@ const addMember = async (req, res) => {
       return res.status(403).json({ message: "Only the owner can add admins" });
     }
 
-    const user = await User.findOne({ email });
+    const user = hasUserId
+     ? await User.findById(userId)
+     : await User.findOne({ email: email.trim().toLowerCase() });
+
     if (!user) {
-      return res.status(404).json({ message: "No user with that email" });
+      return res.status(404).json({ message: "User not found" });
     }
 
     if (getUserRole(project, user._id)) {
@@ -118,7 +124,6 @@ const updateMemberRole = async (req, res) => {
   }
 };
 
-// DELETE /api/projects/:id/members/:userId
 const removeMember = async (req, res) => {
   try {
     const { id, userId } = req.params;
