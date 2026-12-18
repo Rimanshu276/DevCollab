@@ -18,6 +18,12 @@ const projectSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    inviteCode: {
+      type: String,
+      unique: true,
+      sparse: true,
+      select: false,
+    },
     members: [
       {
         user: {

@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const protect = require("../middleware/authMiddleware");
 const { addMember, getMembers,  removeMember, updateMemberRole } = require("../controllers/memberController");
+const { createInvite } = require("../controllers/inviteController");
 
 const {
   createProject,
@@ -20,5 +21,6 @@ router.post("/:id/members", protect, addMember);
 router.get("/:id/members", protect, getMembers);
 router.delete("/:id/members/:userId", protect, removeMember);
 router.patch("/:id/members/:userId", protect, updateMemberRole);
+router.post("/:id/invite", protect, createInvite);
 
 module.exports = router;
