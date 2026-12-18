@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const mongoose = require("mongoose");
 const Project = require("../models/Project");
-const { getUserRole, canManageMembers } = require("../utils/roles");
+const { ROLES, getUserRole, canManageMembers } = require("../utils/roles");
 
 // POST /api/projects/:id/invite
 const createInvite = async (req, res) => {
@@ -34,4 +34,35 @@ const createInvite = async (req, res) => {
   }
 };
 
-module.exports = { createInvite };
+// POST /api/projects/join
+const joinProject = async (req, res) => {
+  try {
+    const { code } = req.body || {};
+
+    if (typeof code !== "string" || !code.trim()) {
+      return res.status(400).json({ message: "Invite code is required" });
+    }
+
+    const project = await Project.findOne({ inviteCode: code.trim() });
+    if (!project) {
+      return res.status(404).json({ message: "Invalid or expired invite code" });
+    }
+
+    if (getUserRole(project, req.user._id)) {
+      return res.status(400).json({ message: "You are already in this project" });
+    }
+
+    project.members.push({ user: req.user._id, role: ROLES.MEMBER });
+    await project.save();
+
+    res.status(201).json({
+      message: "Joined project",
+      project: { _id: project._id, name: project.name, description: project.description },
+      role: ROLES.MEMBER,
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+module.exports = { createInvite, joinProject };
