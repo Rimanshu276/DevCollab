@@ -1,3 +1,4 @@
+const Task = require("../models/Task");
 const mongoose = require("mongoose");
 const Project = require("../models/Project");
 const User = require("../models/User");
@@ -162,7 +163,15 @@ const removeMember = async (req, res) => {
     }
 
     project.members = project.members.filter((m) => String(m.user) !== userId);
-    await project.save();
+    await project.save(); 
+    await Task.updateMany(
+      { 
+          project: project._id, assignedTo: userId 
+      },
+      { 
+        assignedTo: null 
+      }
+    );
     await project.populate("members.user", "name username email");
 
     res.status(200).json(project.members);

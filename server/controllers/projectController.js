@@ -1,3 +1,4 @@
+const Task = require("../models/Task");
 const { getUserRole } = require("../utils/roles");
 const mongoose = require("mongoose");
 const Project = require("../models/Project");
@@ -115,7 +116,7 @@ const deleteProject = async (req, res) => {
     if (!project.owner.equals(req.user._id)) {
       return res.status(403).json({ message: "Access denied" });
     }
-
+    await Task.deleteMany({ project: project._id });
     await project.deleteOne();
 
     res.status(200).json({
