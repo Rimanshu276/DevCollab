@@ -17,7 +17,7 @@ const {
   deleteProject,
 } = require("../controllers/projectController");
 
-const { createTask } = require("../controllers/taskController");
+const { createTask, getProjectTasks, getTaskById } = require("../controllers/taskController");
 
 router.post("/", protect, createProject);
 router.post("/join", protect, joinProject);
@@ -31,5 +31,7 @@ router.delete("/:id/members/:userId", protect, removeMember);
 router.patch("/:id/members/:userId", protect, updateMemberRole);
 router.post("/:id/invite", protect, createInvite);
 router.post("/:id/tasks", protect, createTask);
+router.get("/:id/tasks", protect, getProjectTasks);
+router.get("/:id/tasks/:taskId", protect, getTaskById);
 
 module.exports = router;
