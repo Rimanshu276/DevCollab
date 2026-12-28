@@ -5,7 +5,7 @@ const Project = require("../models/Project");
 
 const createProject = async (req, res) => {
   try {
-    const { name, description } = req.body;
+    const { name, description } = req.body || {};
 
     if (!name) {
       return res.status(400).json({ message: "Project name is required" });
@@ -19,6 +19,9 @@ const createProject = async (req, res) => {
 
     res.status(201).json(project);
   } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
@@ -78,7 +81,7 @@ const updateProject = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const { name, description } = req.body;
+    const { name, description } = req.body || {};
 
     if (name !== undefined) {
       if (typeof name !== "string" || !name.trim()) {
@@ -97,6 +100,10 @@ const updateProject = async (req, res) => {
 
     res.status(200).json(updatedProject);
   } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
+
     res.status(500).json({ message: "Server error", error: error.message });
   }
 };
