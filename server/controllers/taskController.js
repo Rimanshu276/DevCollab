@@ -247,4 +247,42 @@ const updateTask = async (req, res) => {
   }
 };
 
-module.exports = { createTask, getProjectTasks, getTaskById, updateTaskStatus, updateTask }; 
+const deleteTask = async (req, res) => {
+  try {
+    const { id, taskId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(taskId)) {
+      return res.status(400).json({ message: "Invalid ID" });
+    }
+
+    const project = await Project.findById(id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    const role = getUserRole(project, req.user._id);
+    if (!role) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    const task = await Task.findOne({ _id: taskId, project: project._id });
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+
+    const isOwnerOrAdmin = role === ROLES.OWNER || role === ROLES.ADMIN;
+    const isCreator = String(task.createdBy) === String(req.user._id);
+
+    if (!isOwnerOrAdmin && !isCreator) {
+      return res.status(403).json({ message: "You cannot delete this task" });
+    }
+
+    await task.deleteOne();
+
+    res.status(200).json({ message: "Task deleted successfully", id: taskId });
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+module.exports = { createTask, getProjectTasks, getTaskById, updateTaskStatus, updateTask, deleteTask }; 

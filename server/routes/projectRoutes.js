@@ -41,5 +41,6 @@ router.get("/:id/tasks", protect, getProjectTasks);
 router.get("/:id/tasks/:taskId", protect, getTaskById);
 router.patch("/:id/tasks/:taskId/status", protect, updateTaskStatus);
 router.patch("/:id/tasks/:taskId", protect, updateTask);
+router.delete("/:id/tasks/:taskId", protect, deleteTask);
 
 module.exports = router;
