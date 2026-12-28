@@ -285,4 +285,37 @@ const deleteTask = async (req, res) => {
   }
 };
 
-module.exports = { createTask, getProjectTasks, getTaskById, updateTaskStatus, updateTask, deleteTask }; 
+const getTaskBoard = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid project ID" });
+    }
+
+    const project = await Project.findById(id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    if (!getUserRole(project, req.user._id)) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    const tasks = await Task.find({ project: project._id })
+      .populate("assignedTo", "name username")
+      .populate("createdBy", "name username")
+      .sort({ createdAt: -1 });
+
+    const board = {};
+    Task.schema.path("status").enumValues.forEach((status) => {
+      board[status] = tasks.filter((task) => task.status === status);
+    });
+
+    res.status(200).json(board);
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+module.exports = { createTask, getProjectTasks, getTaskById, updateTaskStatus, updateTask, deleteTask, getTaskBoard };

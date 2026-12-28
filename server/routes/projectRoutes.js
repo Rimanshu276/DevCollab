@@ -23,6 +23,8 @@ const {
   getTaskById,
   updateTaskStatus,
   updateTask,
+  deleteTask,
+  getTaskBoard,
 } = require("../controllers/taskController");
 
 router.post("/", protect, createProject);
@@ -38,6 +40,7 @@ router.patch("/:id/members/:userId", protect, updateMemberRole);
 router.post("/:id/invite", protect, createInvite);
 router.post("/:id/tasks", protect, createTask);
 router.get("/:id/tasks", protect, getProjectTasks);
+router.get("/:id/tasks/board", protect, getTaskBoard);
 router.get("/:id/tasks/:taskId", protect, getTaskById);
 router.patch("/:id/tasks/:taskId/status", protect, updateTaskStatus);
 router.patch("/:id/tasks/:taskId", protect, updateTask);
