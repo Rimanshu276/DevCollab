@@ -6,7 +6,7 @@ const { ROLES, getUserRole } = require("../utils/roles");
 const createTask = async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, description, assignedTo, priority } = req.body || {};
+    const { title, description, assignedTo, priority, dueDate } = req.body || {};
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: "Invalid project ID" });
@@ -40,6 +40,7 @@ const createTask = async (req, res) => {
       title,
       description,
       priority,
+      dueDate,
       assignedTo: assignedTo || null,
       project: project._id,
       createdBy: req.user._id,
@@ -57,7 +58,7 @@ const createTask = async (req, res) => {
 const getProjectTasks = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.query;
+    const { status, priority } = req.query;
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ message: "Invalid project ID" });
@@ -65,6 +66,10 @@ const getProjectTasks = async (req, res) => {
 
     if (status !== undefined && !Task.schema.path("status").enumValues.includes(status)) {
       return res.status(400).json({ message: "Invalid status filter" });
+    }
+
+    if (priority !== undefined && !Task.schema.path("priority").enumValues.includes(priority)) {
+      return res.status(400).json({ message: "Invalid priority filter" });
     }
 
     const project = await Project.findById(id);
@@ -78,6 +83,7 @@ const getProjectTasks = async (req, res) => {
 
     const filter = { project: project._id };
     if (status) filter.status = status;
+    if (priority) filter.priority = priority;
 
     const tasks = await Task.find(filter)
       .populate("assignedTo", "name username")
@@ -173,7 +179,7 @@ const updateTaskStatus = async (req, res) => {
 const updateTask = async (req, res) => {
   try {
     const { id, taskId } = req.params;
-    const { title, description, priority, assignedTo } = req.body || {};
+    const { title, description, priority, assignedTo, dueDate } = req.body || {};
 
     if (!mongoose.Types.ObjectId.isValid(id) || !mongoose.Types.ObjectId.isValid(taskId)) {
       return res.status(400).json({ message: "Invalid ID" });
@@ -210,6 +216,7 @@ const updateTask = async (req, res) => {
 
     if (description !== undefined) task.description = description;
     if (priority !== undefined) task.priority = priority;
+    if (dueDate !== undefined) task.dueDate = dueDate;
 
     if (assignedTo !== undefined) {
       if (assignedTo === null) {
