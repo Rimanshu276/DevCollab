@@ -24,6 +24,10 @@ const projectSchema = new mongoose.Schema(
       sparse: true,
       select: false,
     },
+    githubRepo: {
+      fullName: { type: String },
+      url: { type: String },
+    },
     members: [
       {
         user: {
