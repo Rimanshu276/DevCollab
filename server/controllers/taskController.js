@@ -12,7 +12,7 @@ const createTask = async (req, res) => {
       return res.status(400).json({ message: "Invalid project ID" });
     }
 
-    if (!title || !title.trim()) {
+    if (typeof title !== "string" || !title.trim()) {
       return res.status(400).json({ message: "Task title is required" });
     }
 

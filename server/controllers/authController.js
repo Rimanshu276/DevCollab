@@ -12,8 +12,8 @@ const registerUser = async (req, res) => {
   try {
     const { name, username, email, password } = req.body || {};
 
-    if (!name || !username || !email || !password) {
-      return res.status(400).json({ message: "All fields are required" });
+    if ([name, username, email, password].some((v) => typeof v !== "string" || !v.trim())) {
+    return res.status(400).json({ message: "All fields are required" });
     }
 
     if (typeof password !== "string" || password.length < 6) {
@@ -37,7 +37,10 @@ const registerUser = async (req, res) => {
       email: user.email,
       token: generateToken(user._id),
     });
-  } catch (error) {
+  } catch (error){
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
     res.status(500).json({ message: error.message });
   }
 };
