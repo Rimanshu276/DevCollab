@@ -27,7 +27,7 @@ const {
   getTaskBoard,
 } = require("../controllers/taskController");
 
-const { linkRepo, getRepoInfo } = require("../controllers/githubController");
+const { linkRepo, getRepoInfo, getRepoActivity } = require("../controllers/githubController");
 
 router.post("/", protect, createProject);
 router.post("/join", protect, joinProject);
@@ -47,6 +47,6 @@ router.get("/:id/tasks/:taskId", protect, getTaskById);
 router.patch("/:id/tasks/:taskId/status", protect, updateTaskStatus);
 router.patch("/:id/tasks/:taskId", protect, updateTask);
 router.delete("/:id/tasks/:taskId", protect, deleteTask);
-router.get("/:id/repo", protect, getRepoInfo);
+router.get("/:id/repo/activity", protect, getRepoActivity);
 
 module.exports = router;
