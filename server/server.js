@@ -5,6 +5,7 @@ const connectDB = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const projectRoutes = require("./routes/projectRoutes");
 const userRoutes = require("./routes/userRoutes");
+const githubRoutes = require("./routes/githubRoutes");
 
 
 dotenv.config();
@@ -22,6 +23,8 @@ app.use("/api/users", userRoutes);
 app.get("/api/health", (req, res) => {
   res.json({ message: "DevCollab API is running" });
 });
+
+app.use("/api/github", githubRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
