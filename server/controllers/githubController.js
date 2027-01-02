@@ -5,6 +5,32 @@ const { getRepo, getCommits, getPullRequests } = require("../services/githubServ
 
 const REPO_PATTERN = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
 
+const loadLinkedProject = async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    res.status(400).json({ message: "Invalid project ID" });
+    return null;
+  }
+
+  const project = await Project.findById(req.params.id);
+
+  if (!project) {
+    res.status(404).json({ message: "Project not found" });
+    return null;
+  }
+
+  if (!getUserRole(project, req.user._id)) {
+    res.status(403).json({ message: "Access denied" });
+    return null;
+  }
+
+  if (!project.githubRepo?.fullName) {
+    res.status(404).json({ message: "No repo linked to this project" });
+    return null;
+  }
+
+  return project;
+};
+
 const linkRepo = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -44,23 +70,8 @@ const linkRepo = async (req, res) => {
 
 const getRepoInfo = async (req, res) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ message: "Invalid project ID" });
-    }
-
-    const project = await Project.findById(req.params.id);
-
-    if (!project) {
-      return res.status(404).json({ message: "Project not found" });
-    }
-
-    if (!getUserRole(project, req.user._id)) {
-      return res.status(403).json({ message: "Access denied" });
-    }
-
-    if (!project.githubRepo?.fullName) {
-      return res.status(404).json({ message: "No repo linked to this project" });
-    }
+    const project = await loadLinkedProject(req, res);
+    if (!project) return;
 
     const data = await getRepo(project.githubRepo.fullName);
 
@@ -77,6 +88,7 @@ const getRepoInfo = async (req, res) => {
       forks: data.forks_count,
       openIssues: data.open_issues_count,
       defaultBranch: data.default_branch,
+      lastPushed: data.pushed_at,
     });
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
@@ -85,25 +97,10 @@ const getRepoInfo = async (req, res) => {
 
 const getRepoActivity = async (req, res) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ message: "Invalid project ID" });
-    }
+    const project = await loadLinkedProject(req, res);
+    if (!project) return;
 
-    const project = await Project.findById(req.params.id);
-
-    if (!project) {
-      return res.status(404).json({ message: "Project not found" });
-    }
-
-    if (!getUserRole(project, req.user._id)) {
-      return res.status(403).json({ message: "Access denied" });
-    }
-
-    const fullName = project.githubRepo?.fullName;
-
-    if (!fullName) {
-      return res.status(404).json({ message: "No repo linked to this project" });
-    }
+    const fullName = project.githubRepo.fullName;
 
     const [commits, pulls] = await Promise.all([
       getCommits(fullName),
@@ -135,4 +132,22 @@ const getRepoActivity = async (req, res) => {
   }
 };
 
-module.exports = { linkRepo, getRepoInfo, getRepoActivity };
+const unlinkRepo = async (req, res) => {
+  try {
+    const project = await loadLinkedProject(req, res);
+    if (!project) return;
+
+    if (!canManageMembers(getUserRole(project, req.user._id))) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+
+    project.githubRepo = undefined;
+    await project.save();
+
+    res.status(200).json({ message: "Repo unlinked" });
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+module.exports = { linkRepo, getRepoInfo, getRepoActivity, unlinkRepo };
