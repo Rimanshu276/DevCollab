@@ -35,6 +35,10 @@ const userSchema = new mongoose.Schema(
       type: String, 
       default: ""
     }, 
+    github: {
+      username: { type: String },
+      accessToken: { type: String, select: false },
+    },
   },
   { 
     timestamps: true 
