@@ -180,4 +180,41 @@ const removeMember = async (req, res) => {
   }
 };
 
-module.exports = { addMember, getMembers, removeMember, updateMemberRole };
+const transferOwnership = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId } = req.body || {};
+
+    if (!mongoose.Types.ObjectId.isValid(id) || typeof userId !== "string" || !mongoose.Types.ObjectId.isValid(userId)) {
+      return res.status(400).json({ message: "Invalid ID" });
+    }
+
+    const project = await Project.findById(id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    if (getUserRole(project, req.user._id) !== ROLES.OWNER) {
+      return res.status(403).json({ message: "Only the owner can transfer ownership" });
+    }
+
+    const target = project.members.find((m) => String(m.user) === userId);
+    if (!target) {
+      return res.status(404).json({ message: "User is not a member of this project" });
+    }
+
+    project.owner = target.user;
+    project.members = project.members.filter((m) => String(m.user) !== userId);
+    project.members.push({ user: req.user._id, role: ROLES.ADMIN });
+    await project.save();
+
+    await project.populate("owner", "name username email");
+    await project.populate("members.user", "name username email");
+
+    res.status(200).json({ owner: project.owner, members: project.members });
+  } catch (error) {
+    res.status(500).json({ message: "Server error", error: error.message });
+  }
+};
+
+module.exports = { addMember, getMembers, removeMember, updateMemberRole, transferOwnership };

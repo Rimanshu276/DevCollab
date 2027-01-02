@@ -6,7 +6,9 @@ const {
   getMembers,
   removeMember,
   updateMemberRole,
+  transferOwnership,
 } = require("../controllers/memberController");
+
 const { createInvite, joinProject } = require("../controllers/inviteController");
 
 const {
@@ -59,5 +61,6 @@ router.put("/:id/repo", protect, linkRepo);
 router.get("/:id/repo", protect, getRepoInfo);
 router.delete("/:id/repo", protect, unlinkRepo);
 router.get("/:id/repo/activity", protect, getRepoActivity);
+router.patch("/:id/owner", protect, transferOwnership);
 
 module.exports = router;
