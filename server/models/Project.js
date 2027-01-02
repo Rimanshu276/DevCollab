@@ -27,6 +27,7 @@ const projectSchema = new mongoose.Schema(
     githubRepo: {
       fullName: { type: String },
       url: { type: String },
+      linkedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     },
     members: [
       {

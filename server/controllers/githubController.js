@@ -1,9 +1,22 @@
 const mongoose = require("mongoose");
 const Project = require("../models/Project");
+const User = require("../models/User");
 const { getUserRole, canManageMembers } = require("../utils/roles");
+const { decrypt } = require("../utils/tokenCrypto");
 const { getRepo, getCommits, getPullRequests } = require("../services/githubService");
 
 const REPO_PATTERN = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
+
+const getUserToken = async (userId) => {
+  const user = await User.findById(userId).select("+github.accessToken");
+  return user?.github?.accessToken ? decrypt(user.github.accessToken) : undefined;
+};
+
+const getLinkerToken = (project) => {
+  const { linkedBy } = project.githubRepo;
+  if (!linkedBy || !canManageMembers(getUserRole(project, linkedBy))) return undefined;
+  return getUserToken(linkedBy);
+};
 
 const loadLinkedProject = async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -53,13 +66,18 @@ const linkRepo = async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const data = await getRepo(repo);
+    const token = await getUserToken(req.user._id);
+    const data = await getRepo(repo, token);
 
     if (!data) {
       return res.status(404).json({ message: "GitHub repo not found" });
     }
 
-    project.githubRepo = { fullName: data.full_name, url: data.html_url };
+    project.githubRepo = {
+      fullName: data.full_name,
+      url: data.html_url,
+      linkedBy: req.user._id,
+    };
     await project.save();
 
     res.status(200).json(project.githubRepo);
@@ -73,7 +91,8 @@ const getRepoInfo = async (req, res) => {
     const project = await loadLinkedProject(req, res);
     if (!project) return;
 
-    const data = await getRepo(project.githubRepo.fullName);
+    const token = await getLinkerToken(project);
+    const data = await getRepo(project.githubRepo.fullName, token);
 
     if (!data) {
       return res.status(404).json({ message: "GitHub repo not found" });
@@ -89,6 +108,7 @@ const getRepoInfo = async (req, res) => {
       openIssues: data.open_issues_count,
       defaultBranch: data.default_branch,
       lastPushed: data.pushed_at,
+      private: data.private,
     });
   } catch (error) {
     res.status(500).json({ message: "Server error", error: error.message });
@@ -101,10 +121,11 @@ const getRepoActivity = async (req, res) => {
     if (!project) return;
 
     const fullName = project.githubRepo.fullName;
+    const token = await getLinkerToken(project);
 
     const [commits, pulls] = await Promise.all([
-      getCommits(fullName),
-      getPullRequests(fullName),
+      getCommits(fullName, token),
+      getPullRequests(fullName, token),
     ]);
 
     if (!commits || !pulls) {

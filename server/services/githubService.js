@@ -1,16 +1,19 @@
 const GITHUB_API = "https://api.github.com";
 
-const githubFetch = async (path) => {
-  const response = await fetch(`${GITHUB_API}${path}`, {
-    headers: {
-      Accept: "application/vnd.github+json",
-      "User-Agent": "DevCollab",
-    },
-  });
+const githubFetch = async (path, token) => {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "DevCollab",
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(`${GITHUB_API}${path}`, { headers });
 
   if (response.status === 404) return null;
-  if (response.status === 409) return []; // repo has no commits yet
-
+  if (response.status === 409) return [];
+  if (response.status === 401) {
+    throw new Error("GitHub connection expired. Please reconnect GitHub");
+  }
   if (!response.ok) {
     throw new Error(`GitHub API error: ${response.status}`);
   }
@@ -18,15 +21,15 @@ const githubFetch = async (path) => {
   return response.json();
 };
 
-const getRepo = (fullName) => githubFetch(`/repos/${fullName}`);
+  const getRepo = (fullName, token) => githubFetch(`/repos/${fullName}`, token);
 
-const getCommits = (fullName) =>
-  githubFetch(`/repos/${fullName}/commits?per_page=5`);
+  const getCommits = (fullName, token) =>
+  githubFetch(`/repos/${fullName}/commits?per_page=5`, token);
 
-const getPullRequests = (fullName) =>
-  githubFetch(`/repos/${fullName}/pulls?state=all&per_page=5`);
+  const getPullRequests = (fullName, token) =>
+  githubFetch(`/repos/${fullName}/pulls?state=all&per_page=5`, token);
 
-const exchangeCodeForToken = async (code) => {
+  const exchangeCodeForToken = async (code) => {
   const response = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
